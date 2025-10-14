@@ -3,18 +3,19 @@ migrate((app) => {
   const collection = app.findCollectionByNameOrId("_pb_users_auth_")
 
   // add field
-  collection.fields.addAt(10, new Field({
-    "cascadeDelete": false,
-    "collectionId": "pbc_4163081445",
+  collection.fields.addAt(12, new Field({
+    "autogeneratePattern": "",
     "hidden": false,
-    "id": "relation1769007887",
-    "maxSelect": 999,
-    "minSelect": 0,
-    "name": "reviews",
+    "id": "text1146066909",
+    "max": 11,
+    "min": 10,
+    "name": "phone",
+    "pattern": "",
     "presentable": false,
+    "primaryKey": false,
     "required": false,
     "system": false,
-    "type": "relation"
+    "type": "text"
   }))
 
   return app.save(collection)
@@ -22,7 +23,7 @@ migrate((app) => {
   const collection = app.findCollectionByNameOrId("_pb_users_auth_")
 
   // remove field
-  collection.fields.removeById("relation1769007887")
+  collection.fields.removeById("text1146066909")
 
   return app.save(collection)
 })
