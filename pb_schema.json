@@ -281,45 +281,6 @@
       },
       {
         "cascadeDelete": false,
-        "collectionId": "pbc_749661959",
-        "hidden": false,
-        "id": "relation195266743",
-        "maxSelect": 1,
-        "minSelect": 0,
-        "name": "cart",
-        "presentable": false,
-        "required": false,
-        "system": false,
-        "type": "relation"
-      },
-      {
-        "cascadeDelete": false,
-        "collectionId": "pbc_3527180448",
-        "hidden": false,
-        "id": "relation3845127662",
-        "maxSelect": 999,
-        "minSelect": 0,
-        "name": "orders",
-        "presentable": false,
-        "required": false,
-        "system": false,
-        "type": "relation"
-      },
-      {
-        "cascadeDelete": false,
-        "collectionId": "pbc_4163081445",
-        "hidden": false,
-        "id": "relation1769007887",
-        "maxSelect": 999,
-        "minSelect": 0,
-        "name": "reviews",
-        "presentable": false,
-        "required": false,
-        "system": false,
-        "type": "relation"
-      },
-      {
-        "cascadeDelete": false,
         "collectionId": "pbc_2105053228",
         "hidden": false,
         "id": "relation3057528519",
@@ -835,8 +796,8 @@
   },
   {
     "id": "pbc_1236351354",
-    "listRule": null,
-    "viewRule": null,
+    "listRule": "",
+    "viewRule": "",
     "createRule": "@request.auth.id != \"\"",
     "updateRule": null,
     "deleteRule": null,
@@ -897,8 +858,8 @@
   },
   {
     "id": "pbc_749661959",
-    "listRule": null,
-    "viewRule": null,
+    "listRule": "",
+    "viewRule": "",
     "createRule": null,
     "updateRule": null,
     "deleteRule": null,
@@ -971,8 +932,8 @@
   },
   {
     "id": "pbc_3292755704",
-    "listRule": null,
-    "viewRule": null,
+    "listRule": "",
+    "viewRule": "",
     "createRule": null,
     "updateRule": null,
     "deleteRule": null,
@@ -1134,8 +1095,8 @@
   },
   {
     "id": "pbc_4092854851",
-    "listRule": null,
-    "viewRule": null,
+    "listRule": "",
+    "viewRule": "",
     "createRule": null,
     "updateRule": null,
     "deleteRule": null,
@@ -1343,6 +1304,18 @@
         "required": false,
         "system": false,
         "type": "relation"
+      },
+      {
+        "hidden": false,
+        "id": "number1841317061",
+        "max": null,
+        "min": null,
+        "name": "group",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
       },
       {
         "hidden": false,
