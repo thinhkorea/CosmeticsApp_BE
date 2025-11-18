@@ -171,11 +171,11 @@
     },
     {
         "id": "_pb_users_auth_",
-        "listRule": "id = @request.auth.id",
-        "viewRule": "id = @request.auth.id",
+        "listRule": "@request.auth.roles.name = \"admin\"",
+        "viewRule": "@request.auth.id = id",
         "createRule": "",
-        "updateRule": "id = @request.auth.id",
-        "deleteRule": "id = @request.auth.id",
+        "updateRule": "@request.auth.id = id || @request.auth.roles.name = \"admin\"",
+        "deleteRule": "@request.auth.roles.name = \"admin\"",
         "name": "users",
         "type": "auth",
         "fields": [
@@ -303,6 +303,20 @@
                 "required": false,
                 "system": false,
                 "type": "text"
+            },
+            {
+                "hidden": false,
+                "id": "file376926767",
+                "maxSelect": 1,
+                "maxSize": 0,
+                "mimeTypes": [],
+                "name": "avatar",
+                "presentable": false,
+                "protected": false,
+                "required": false,
+                "system": false,
+                "thumbs": [],
+                "type": "file"
             },
             {
                 "hidden": false,
@@ -1445,7 +1459,7 @@
     {
         "id": "pbc_2105053228",
         "listRule": null,
-        "viewRule": null,
+        "viewRule": "@request.auth.id != \"\"",
         "createRule": null,
         "updateRule": null,
         "deleteRule": null,
@@ -1476,19 +1490,6 @@
                 "system": false,
                 "type": "select",
                 "values": ["admin", "user"]
-            },
-            {
-                "cascadeDelete": false,
-                "collectionId": "_pb_users_auth_",
-                "hidden": false,
-                "id": "relation344172009",
-                "maxSelect": 999,
-                "minSelect": 0,
-                "name": "users",
-                "presentable": false,
-                "required": false,
-                "system": false,
-                "type": "relation"
             },
             {
                 "hidden": false,
