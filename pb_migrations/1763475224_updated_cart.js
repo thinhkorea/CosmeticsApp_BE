@@ -4,8 +4,11 @@ migrate((app) => {
 
   // update collection data
   unmarshal({
-    "listRule": "",
-    "viewRule": ""
+    "createRule": "@request.auth.id = users.id",
+    "deleteRule": "@request.auth.id = users.id",
+    "listRule": "@request.auth.id = users.id",
+    "updateRule": "@request.auth.id = users.id",
+    "viewRule": "@request.auth.id = users.id"
   }, collection)
 
   return app.save(collection)
@@ -14,8 +17,11 @@ migrate((app) => {
 
   // update collection data
   unmarshal({
-    "listRule": null,
-    "viewRule": null
+    "createRule": "",
+    "deleteRule": "",
+    "listRule": "",
+    "updateRule": "",
+    "viewRule": ""
   }, collection)
 
   return app.save(collection)

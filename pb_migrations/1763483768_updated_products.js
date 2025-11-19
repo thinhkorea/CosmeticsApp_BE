@@ -4,8 +4,9 @@ migrate((app) => {
 
   // update collection data
   unmarshal({
-    "listRule": "",
-    "viewRule": ""
+    "createRule": "",
+    "deleteRule": "",
+    "updateRule": ""
   }, collection)
 
   return app.save(collection)
@@ -14,8 +15,9 @@ migrate((app) => {
 
   // update collection data
   unmarshal({
-    "listRule": null,
-    "viewRule": null
+    "createRule": null,
+    "deleteRule": null,
+    "updateRule": null
   }, collection)
 
   return app.save(collection)

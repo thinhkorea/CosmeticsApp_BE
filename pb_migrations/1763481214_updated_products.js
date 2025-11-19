@@ -3,15 +3,15 @@ migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_4092854851")
 
   // remove field
-  collection.fields.removeById("text2363381545")
+  collection.fields.removeById("text1261852256")
 
   // add field
   collection.fields.addAt(15, new Field({
     "hidden": false,
-    "id": "number1841317061",
+    "id": "number1261852256",
     "max": null,
     "min": null,
-    "name": "group",
+    "name": "stock",
     "onlyInt": false,
     "presentable": false,
     "required": false,
@@ -24,13 +24,13 @@ migrate((app) => {
   const collection = app.findCollectionByNameOrId("pbc_4092854851")
 
   // add field
-  collection.fields.addAt(15, new Field({
+  collection.fields.addAt(3, new Field({
     "autogeneratePattern": "",
     "hidden": false,
-    "id": "text2363381545",
+    "id": "text1261852256",
     "max": 0,
     "min": 0,
-    "name": "type",
+    "name": "stock",
     "pattern": "",
     "presentable": false,
     "primaryKey": false,
@@ -40,7 +40,7 @@ migrate((app) => {
   }))
 
   // remove field
-  collection.fields.removeById("number1841317061")
+  collection.fields.removeById("number1261852256")
 
   return app.save(collection)
 })
