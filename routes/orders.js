@@ -38,14 +38,14 @@ router.post("/orders", async (req, res) => {
       deliveryStatus: "pending",
       totalPrice,
       finalTotal: totalPrice,
-      vnp_TxnRef,              // ⭐ Quan trọng
+      vnp_TxnRef,          
     });
 
     // 4) Tạo order_items
     for (const it of items) {
       await pb.collection("order_items").create({
         order: order.id,
-        product: it.id,
+        product: it.product,
         quantity: it.quantity,
         price: it.price,
         total: it.price * it.quantity,
@@ -58,7 +58,7 @@ router.post("/orders", async (req, res) => {
 
       const payUrl = createPaymentUrl({
         amount: totalPrice,
-        orderId: vnp_TxnRef,     // ⭐ Gửi mã giao dịch thay vì order.id
+        orderId: vnp_TxnRef,   
       });
 
       return res.json({
