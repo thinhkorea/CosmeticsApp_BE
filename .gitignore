@@ -4,3 +4,5 @@ pb_public/
 pocketbase.exe
 types.d.ts
 *.log
+node_modules
+pb_migrations/
