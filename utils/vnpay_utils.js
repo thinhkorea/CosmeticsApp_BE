@@ -1,80 +1,111 @@
+// utils/vnpay_utils.js
 const crypto = require("crypto");
-const qs = require("qs");
 
 const vnp_TmnCode = "WE4MRD4Y";
 const vnp_HashSecret = "RX519LB7DLDVURX06QTLB6KVL99UP4IU";
 const vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-
-// ✅ FULL RETURN URL (ngrok + /api/vnpay-return)
 const vnp_ReturnUrl = "https://glowfly-shredless-iluminada.ngrok-free.dev/api/vnpay-return";
 
-exports.createPaymentUrl = ({ amount, orderId }) => {
-  const now = new Date();
-  const createDate = dateFormat(now);
+// Encode giống URLEncoder của Java
+function encodeVNPay(str) {
+  return encodeURIComponent(str)
+    .replace(/%20/g, "+")
+    .replace(/%21/g, "!")
+    .replace(/%27/g, "'")
+    .replace(/%28/g, "(")
+    .replace(/%29/g, ")")
+    .replace(/%2A/g, "*");
+}
 
-  let vnp_Params = {
+exports.createPaymentUrl = ({ amount, orderId }) => {
+  const date = new Date();
+
+  const pad = (n) => (n < 10 ? "0" + n : n);
+
+  const createDate = 
+    date.getFullYear().toString() +
+    pad(date.getMonth() + 1) +
+    pad(date.getDate()) +
+    pad(date.getHours()) +
+    pad(date.getMinutes()) +
+    pad(date.getSeconds());
+
+  const expire = new Date(date.getTime() + 15 * 60000);
+  const expireDate =
+    expire.getFullYear().toString() +
+    pad(expire.getMonth() + 1) +
+    pad(expire.getDate()) +
+    pad(expire.getHours()) +
+    pad(expire.getMinutes()) +
+    pad(expire.getSeconds());
+
+  let params = {
     vnp_Version: "2.1.0",
     vnp_Command: "pay",
     vnp_TmnCode: vnp_TmnCode,
-    vnp_Amount: Math.round(amount * 100),   // ⭐ integer
+    vnp_Amount: Math.round(amount * 100),
     vnp_CurrCode: "VND",
     vnp_TxnRef: orderId,
-    vnp_OrderInfo: `Thanh toan don hang ${orderId}`,      // ⭐ không dấu
+    vnp_OrderInfo: `Thanh toan don hang ${orderId}`,
+    vnp_OrderType: "billpayment",
     vnp_Locale: "vn",
     vnp_ReturnUrl: vnp_ReturnUrl,
     vnp_IpAddr: "127.0.0.1",
     vnp_CreateDate: createDate,
+    vnp_ExpireDate: expireDate,
+    vnp_BankCode: "NCB",
   };
 
-  vnp_Params = sortObject(vnp_Params);
+  params = Object.keys(params)
+    .sort()
+    .reduce((acc, key) => {
+      acc[key] = params[key];
+      return acc;
+    }, {});
 
-  const signData = qs.stringify(vnp_Params, { encode: false });
+  let hashData = "";
+  let query = "";
+
+  const keys = Object.keys(params);
+
+  keys.forEach((key, idx) => {
+    const value = params[key];
+    const encodedValue = encodeVNPay(value.toString());
+    const encodedKey = encodeVNPay(key);
+
+    hashData += `${key}=${encodedValue}`;
+    query += `${encodedKey}=${encodedValue}`;
+
+    if (idx < keys.length - 1) {
+      hashData += "&";
+      query += "&";
+    }
+  });
+
   const hmac = crypto.createHmac("sha512", vnp_HashSecret);
-  const vnp_SecureHash = hmac
-    .update(Buffer.from(signData, "utf-8"))
-    .digest("hex");
+  const secureHash = hmac.update(hashData).digest("hex");
 
-  vnp_Params["vnp_SecureHash"] = vnp_SecureHash;
-
-  const payUrl = vnp_Url + "?" + qs.stringify(vnp_Params, { encode: false });
-
-  console.log("VNPay URL:", payUrl); // 👈 log để bạn copy test nếu cần
-
-  return payUrl;
+  return `${vnp_Url}?${query}&vnp_SecureHash=${secureHash}`;
 };
 
 exports.verifyVnpReturn = (params) => {
-  let secureHash = params["vnp_SecureHash"];
-  delete params["vnp_SecureHash"];
+  const secureHash = params["vnp_SecureHash"];
   delete params["vnp_SecureHashType"];
+  delete params["vnp_SecureHash"];
 
-  params = sortObject(params);
-  const signData = qs.stringify(params, { encode: false });
-
-  const hmac = crypto.createHmac("sha512", vnp_HashSecret);
-  const checkHash = hmac
-    .update(Buffer.from(signData, "utf-8"))
-    .digest("hex");
-
-  return secureHash === checkHash;
-};
-
-function sortObject(obj) {
-  return Object.keys(obj)
+  const sorted = Object.keys(params)
     .sort()
     .reduce((acc, key) => {
-      acc[key] = obj[key];
+      acc[key] = params[key];
       return acc;
     }, {});
-}
 
-function dateFormat(date) {
-  const yyyy = date.getFullYear();
-  const MM = ("0" + (date.getMonth() + 1)).slice(-2);
-  const dd = ("0" + date.getDate()).slice(-2);
-  const HH = ("0" + date.getHours()).slice(-2);
-  const mm = ("0" + date.getMinutes()).slice(-2);
-  const ss = ("0" + date.getSeconds()).slice(-2);
+  const query = Object.keys(sorted)
+    .map((key) => `${key}=${encodeVNPay(sorted[key])}`)
+    .join("&");
 
-  return `${yyyy}${MM}${dd}${HH}${mm}${ss}`;
-}
+  const hmac = crypto.createHmac("sha512", vnp_HashSecret);
+  const signed = hmac.update(query).digest("hex");
+
+  return secureHash === signed;
+};

@@ -1,7 +1,5 @@
 const express = require("express");
 const router = express.Router();
-
-// PocketBase CommonJS
 const PocketBase = require("pocketbase/cjs");
 const pb = new PocketBase("http://127.0.0.1:8090");
 
@@ -19,13 +17,14 @@ router.post("/orders", async (req, res) => {
       items,
     } = req.body;
 
-    // 1. Tính tiền hàng
-    const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-
-    // 2. Tổng tiền phải trả
+    // 1) Tính tiền
+    const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
     const totalPrice = subtotal + shipFee;
 
-    // 3. Tạo Order
+    // 2) Tạo mã giao dịch VNPay (giống Spring Boot)
+    const vnp_TxnRef = "INV" + Date.now();
+
+    // 3) Tạo ORDER
     const order = await pb.collection("orders").create({
       user: userId,
       customerName,
@@ -38,26 +37,28 @@ router.post("/orders", async (req, res) => {
       paymentStatus: "unpaid",
       deliveryStatus: "pending",
       totalPrice,
-      finalTotal: totalPrice,   
+      finalTotal: totalPrice,
+      vnp_TxnRef,              // ⭐ Quan trọng
     });
 
-    // 4. Tạo từng sản phẩm trong order_items
+    // 4) Tạo order_items
     for (const it of items) {
       await pb.collection("order_items").create({
         order: order.id,
-        product: it.productId,
+        product: it.id,
         quantity: it.quantity,
         price: it.price,
         total: it.price * it.quantity,
       });
     }
 
-    // 5. Nếu VNPay → tạo payment URL
+    // 5) Nếu chọn VNPay → tạo Payment URL
     if (paymentMethod === "VNPAY") {
       const { createPaymentUrl } = require("../utils/vnpay_utils");
+
       const payUrl = createPaymentUrl({
         amount: totalPrice,
-        orderId: order.id,
+        orderId: vnp_TxnRef,     // ⭐ Gửi mã giao dịch thay vì order.id
       });
 
       return res.json({
@@ -66,17 +67,20 @@ router.post("/orders", async (req, res) => {
       });
     }
 
-    // 6. COD → trả kết quả
+    // 6) Nếu COD → trả về bình thường
     return res.json({
       orderId: order.id,
       message: "Order created (COD)",
     });
 
-} catch (err) {
-  console.log("ERROR CREATE ORDER:", err?.response?.data);
-  return res.status(500).json({ error: err?.response?.data || "Order failed" });
-}
+  } catch (err) {
+    console.log("ERROR CREATE ORDER:", err);
 
+    return res.status(500).json({
+      success: false,
+      message: err?.message || "Order failed",
+    });
+  }
 });
 
 module.exports = router;
