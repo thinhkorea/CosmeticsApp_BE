@@ -8,47 +8,53 @@ const { verifyVnpReturn } = require("../utils/vnpay_utils");
 
 /**
  * VNPay Return (WebView callback)
+ * Trả về URL success / failed để Flutter detect.
  */
 router.get("/vnpay-return", async (req, res) => {
   const params = req.query;
-
-  console.log("🏷 VNPay Return Params:", params);
+  // console.log("[VNPay Return] Params:", params);
 
   const isValid = verifyVnpReturn(params);
   const ref = params.vnp_TxnRef;
   const transNo = params.vnp_TransactionNo;
+  const responseCode = params.vnp_ResponseCode;
 
   try {
-    // Tìm đơn hàng theo vnp_TxnRef
+    // Tìm order
     const order = await pb.collection("orders")
       .getFirstListItem(`vnp_TxnRef="${ref}"`);
 
     if (!order) {
-      console.log("Không tìm thấy order với ref:", ref);
-      return res.send("Lỗi xử lý hóa đơn.");
+      // console.log("Không tìm thấy order với ref:", ref);
+      return res.redirect("https://app.local/vnpay?status=failed");
     }
 
-    // Nếu checksum thất bại
-    if (!isValid) {
+    /** THẤT BẠI */
+    if (!isValid || responseCode !== "00") {
+      // console.log("Thanh toán thất bại");
+
       await pb.collection("orders").update(order.id, {
         paymentStatus: "unpaid",
       });
-      return res.send("Thanh toán thất bại!");
+
+      // ⭐ Flutter detect URL chứa status=failed
+      return res.redirect("https://app.local/vnpay?status=failed");
     }
 
-    // Thành công → cập nhật order
+    /** ✔ THÀNH CÔNG */
+    // console.log("✔ Thanh toán thành công:", order.id);
+
     await pb.collection("orders").update(order.id, {
       paymentStatus: "paid",
-    //   deliveryStatus: "delivering",  // ⭐ FIXED — dùng đúng enum PocketBase
       vnp_TransactionNo: transNo,
     });
 
-    console.log("Cập nhật order thành công:", order.id);
-    return res.send("Thanh toán thành công! Bạn có thể đóng trang này.");
+    // ⭐ Flutter detect URL chứa status=success
+    return res.redirect("https://app.local/vnpay?status=success");
 
   } catch (err) {
-    console.log("VNPay Return Error:", err);
-    return res.send("Lỗi xử lý hóa đơn.");
+    // console.log("❌ [VNPay Return Error]:", err);
+    return res.redirect("https://app.local/vnpay?status=failed");
   }
 });
 
