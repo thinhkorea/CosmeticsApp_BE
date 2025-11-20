@@ -1,37 +1,46 @@
 const crypto = require("crypto");
-const querystring = require("qs");
+const qs = require("qs");
 
 const vnp_TmnCode = "WE4MRD4Y";
 const vnp_HashSecret = "RX519LB7DLDVURX06QTLB6KVL99UP4IU";
 const vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-const vnp_ReturnUrl= 'http://192.168.1.22:3000/api/vnpay-return' //đổi theo ip thật
+
+// ✅ FULL RETURN URL (ngrok + /api/vnpay-return)
+const vnp_ReturnUrl = "https://glowfly-shredless-iluminada.ngrok-free.dev/api/vnpay-return";
 
 exports.createPaymentUrl = ({ amount, orderId }) => {
-  const date = new Date();
-  const createDate = dateFormat(date);
+  const now = new Date();
+  const createDate = dateFormat(now);
 
-  const vnp_Params = {
+  let vnp_Params = {
     vnp_Version: "2.1.0",
     vnp_Command: "pay",
-    vnp_TmnCode,
-    vnp_Amount: amount * 100,
+    vnp_TmnCode: vnp_TmnCode,
+    vnp_Amount: Math.round(amount * 100),   // ⭐ integer
     vnp_CurrCode: "VND",
     vnp_TxnRef: orderId,
-    vnp_OrderInfo: `Thanh toan don hang ${orderId}`,
+    vnp_OrderInfo: `Thanh toan don hang ${orderId}`,      // ⭐ không dấu
     vnp_Locale: "vn",
     vnp_ReturnUrl: vnp_ReturnUrl,
     vnp_IpAddr: "127.0.0.1",
     vnp_CreateDate: createDate,
   };
 
-  const sorted = sortObject(vnp_Params);
-  const signData = querystring.stringify(sorted, { encode: false });
+  vnp_Params = sortObject(vnp_Params);
+
+  const signData = qs.stringify(vnp_Params, { encode: false });
   const hmac = crypto.createHmac("sha512", vnp_HashSecret);
-  const signature = hmac.update(Buffer.from(signData, "utf-8")).digest("hex");
+  const vnp_SecureHash = hmac
+    .update(Buffer.from(signData, "utf-8"))
+    .digest("hex");
 
-  sorted["vnp_SecureHash"] = signature;
+  vnp_Params["vnp_SecureHash"] = vnp_SecureHash;
 
-  return vnp_Url + "?" + querystring.stringify(sorted, { encode: false });
+  const payUrl = vnp_Url + "?" + qs.stringify(vnp_Params, { encode: false });
+
+  console.log("VNPay URL:", payUrl); // 👈 log để bạn copy test nếu cần
+
+  return payUrl;
 };
 
 exports.verifyVnpReturn = (params) => {
@@ -39,11 +48,13 @@ exports.verifyVnpReturn = (params) => {
   delete params["vnp_SecureHash"];
   delete params["vnp_SecureHashType"];
 
-  const sorted = sortObject(params);
-  const signData = querystring.stringify(sorted, { encode: false });
+  params = sortObject(params);
+  const signData = qs.stringify(params, { encode: false });
 
   const hmac = crypto.createHmac("sha512", vnp_HashSecret);
-  const checkHash = hmac.update(Buffer.from(signData, "utf-8")).digest("hex");
+  const checkHash = hmac
+    .update(Buffer.from(signData, "utf-8"))
+    .digest("hex");
 
   return secureHash === checkHash;
 };
@@ -51,7 +62,10 @@ exports.verifyVnpReturn = (params) => {
 function sortObject(obj) {
   return Object.keys(obj)
     .sort()
-    .reduce((acc, key) => ((acc[key] = obj[key]), acc), {});
+    .reduce((acc, key) => {
+      acc[key] = obj[key];
+      return acc;
+    }, {});
 }
 
 function dateFormat(date) {
